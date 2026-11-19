@@ -46,6 +46,12 @@ setup() {
 	assert_equal "$(cat $DST_DATA/file_dst_overwrite$N)" 'source content'
 }
 
+@test "pull copy with several streams transfers an empty file" {
+	: > "$SRC_DATA/file_empty"
+	run -0 xrdcp --streams 4 -T only $SRC_HTTP//file_empty $DST_HTTP//file_dst$N
+	[[ -f $DST_DATA/file_dst$N && ! -s $DST_DATA/file_dst$N ]]
+}
+
 @test "push copy writes the source content to the destination" {
 	run -0 xrdcp -T push only $SRC_HTTP//file_src $DST_HTTP//file_dst$N
 	assert_equal "$(cat $DST_DATA/file_dst$N)" 'source content'
