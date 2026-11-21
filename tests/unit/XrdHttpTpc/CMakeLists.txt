@@ -1,5 +1,6 @@
 add_library(XrdHttpTpcUtils
   ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcUtils.cc
+  ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcPullOptions.cc
 )
 
 target_link_libraries(XrdHttpTpcUtils
@@ -7,7 +8,11 @@ target_link_libraries(XrdHttpTpcUtils
         OpenSSL::SSL
         OpenSSL::Crypto)
 
-add_unit_tests(SOURCES XrdHttpTpcUtils.cc LIBRARIES XrdHttpTpcUtils)
+add_unit_tests(
+  SOURCES
+    XrdHttpTpcUtils.cc
+    XrdHttpTpcPullOptions.cc
+  LIBRARIES XrdHttpTpcUtils)
 
 # The tested code links XrdServer, which a client-only build does not have
 if(TARGET XrdServer)
