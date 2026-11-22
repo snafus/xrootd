@@ -5,6 +5,7 @@ add_library(XrdHttpTpcUtils
   ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcUtils.cc
   ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcPullOptions.cc
   ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcBlockPull.cc
+  ${PROJECT_SOURCE_DIR}/src/XrdHttpTpc/XrdHttpTpcRetry.cc
 )
 
 target_link_libraries(XrdHttpTpcUtils
@@ -19,6 +20,7 @@ add_unit_tests(
     XrdHttpTpcUtils.cc
     XrdHttpTpcPullOptions.cc
     XrdHttpTpcBlockPull.cc
+    XrdHttpTpcRetry.cc
   LIBRARIES XrdHttpTpcUtils)
 
 # The tested code links XrdServer, which a client-only build does not have
