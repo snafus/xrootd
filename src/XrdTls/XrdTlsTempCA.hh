@@ -58,6 +58,15 @@ public:
      * bundle filenames should leave it off.
      */
     XrdTlsTempCA(XrdSysError *log, std::string ca_dir, bool build_store = true);
+
+    /**
+     * As above, but also merge the CAs (and any CRLs) found in ca_file into the
+     * bundle and store, so a CA directory and a CA file are trusted together,
+     * matching how the server-side TLS context treats 'xrd.tlsca certdir' and
+     * 'certfile'.  An empty ca_file is the same as the constructor above.
+     */
+    XrdTlsTempCA(XrdSysError *log, std::string ca_dir, std::string ca_file,
+                 bool build_store = true);
     ~XrdTlsTempCA();
 
     /**
@@ -175,6 +184,7 @@ private:
     bool m_maintenance_started{false};
     XrdSysError &m_log;
     const std::string m_ca_dir;
+    const std::string m_ca_file_extra;
     const bool m_build_store;
         // Guards the published state below; taken once per consumer request (not
         // per I/O), so the critical sections are deliberately kept to a pointer copy.

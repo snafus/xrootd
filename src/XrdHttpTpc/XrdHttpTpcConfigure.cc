@@ -178,22 +178,23 @@ bool TPCHandler::Configure(const char *configfn, XrdOucEnv *myEnv)
     }
 
     const char *cadir = nullptr, *cafile = nullptr;
+    if ((cafile = myEnv->Get("http.cafile"))) {
+        m_cafile = cafile;
+    }
     if ((cadir = env_cadir ? env_cadir : myEnv->Get("http.cadir"))) {
         m_cadir = cadir;
         if (!env_cadir) {
             // Only ask for the pre-parsed store when we can actually install it;
             // maintaining one costs tens of MB that the fallback path never reads.
-            m_ca_file.reset(new XrdTlsTempCA(&m_log, m_cadir, m_sslctx_supported));
+            // The CA file, if any, is merged in so that both are trusted, as they
+            // are by the server-side TLS context.
+            m_ca_file.reset(new XrdTlsTempCA(&m_log, m_cadir, m_cafile, m_sslctx_supported));
             if (!m_ca_file->IsValid()) {
                 m_log.Emsg("Config", "CAs / CRL generation for libcurl failed.");
                 return false;
             }
         }
     }
-    if ((cafile = myEnv->Get("http.cafile"))) {
-        m_cafile = cafile;
-    }
-
     if (!cadir && !cafile) {
         // We do not necessary need TLS to perform HTTP TPC transfers, just log that these values were not specified
         m_log.Emsg("Config", "neither xrd.tls cadir nor certfile value specified; is TLS enabled?");

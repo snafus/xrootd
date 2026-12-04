@@ -364,8 +364,15 @@ XrdTlsTempCA::TempCAGuard::TempCAGuard(int ca_fd, int crl_fd, const std::string 
 
 
 XrdTlsTempCA::XrdTlsTempCA(XrdSysError *err, std::string ca_dir, bool build_store)
+    : XrdTlsTempCA(err, std::move(ca_dir), std::string(), build_store)
+{}
+
+
+XrdTlsTempCA::XrdTlsTempCA(XrdSysError *err, std::string ca_dir,
+                           std::string ca_file, bool build_store)
     : m_log(*err),
       m_ca_dir(ca_dir),
+      m_ca_file_extra(ca_file),
       m_build_store(build_store)
 {
     // Setup communication pipes; we write one byte to the child to tell it to shutdown;
@@ -551,6 +558,26 @@ XrdTlsTempCA::Maintenance()
         return false;
       }
       closedir(dirp);
+
+      // Merge in the CA file, if one was given, so that its CAs are trusted in
+      // addition to (rather than instead of) those in the CA directory.  CASet
+      // de-duplicates by subject hash, so overlap with the directory is harmless.
+      if (!m_ca_file_extra.empty()) {
+        int fd = XrdSysFD_Open(m_ca_file_extra.c_str(), O_RDONLY);
+        if (fd < 0) {
+          m_log.Emsg("Maintenance", "Failed to open CA file", m_ca_file_extra.c_str(), strerror(errno));
+          return false;
+        }
+        file_smart_ptr fp(fdopen(fd, "r"), &fclose);
+        if (!ca_builder.processFile(fp, m_ca_file_extra)) {
+          m_log.Emsg("Maintenance", "Failed to process CA file for CAs", m_ca_file_extra.c_str());
+          return false;
+        }
+        rewind(fp.get());
+        if (!crl_builder.processFile(fp, m_ca_file_extra)) {
+          m_log.Emsg("Maintenance", "Failed to process CA file for CRLs", m_ca_file_extra.c_str());
+        }
+      }
 
       if (!crl_builder.processCRLWithCriticalExt()) {
         m_log.Emsg("Maintenance", "Failed to insert CRLs with critical extension for CRLs", result->d_name);

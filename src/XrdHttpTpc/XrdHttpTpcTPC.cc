@@ -302,9 +302,9 @@ TPCHandler::ConfigureCurlCA(CURL *curl, TPCLogRecord &rec)
     // CA directory and is held for the whole transfer; sharing one store makes that
     // a reference count.  See https://github.com/xrootd/xrootd/issues/2873
     //
-    // Skipped when m_cafile is set, so that the http.cafile precedence established
-    // at the bottom of this function is preserved.
-    if (m_ca_file && m_sslctx_supported && m_cafile.empty()) {
+    // When a CA file is also configured, XrdTlsTempCA has already merged it into
+    // this store, so both the CA directory and the CA file are trusted.
+    if (m_ca_file && m_sslctx_supported) {
         rec.ca_store = m_ca_file->CAStore();
         if (!rec.ca_store) {
             m_log.Log(Error, "TpcHandler", "No CA store is available; refusing to "
@@ -343,7 +343,10 @@ TPCHandler::ConfigureCurlCA(CURL *curl, TPCLogRecord &rec)
     else if (!m_cadir.empty()) {
         curl_easy_setopt(curl, CURLOPT_CAPATH, m_cadir.c_str());
     }
-    if (!m_cafile.empty()) {
+    // The merged bundle above already contains the CA file's CAs; only hand the
+    // file to libcurl directly when there is no merged bundle (no CA directory,
+    // or XRDTPC_CADIR in effect, in which case CAPATH + CAINFO are used together).
+    if (!m_cafile.empty() && ca_filename.empty()) {
         curl_easy_setopt(curl, CURLOPT_CAINFO, m_cafile.c_str());
     }
     return true;
